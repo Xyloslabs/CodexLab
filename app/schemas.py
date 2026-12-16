@@ -31,3 +31,10 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=3, max_length=80)
     description: str = Field(default="", max_length=200)
     priority: TaskPriority = TaskPriority.medium
+
+
+class TaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=3, max_length=80)
+    description: str | None = Field(default=None, max_length=200)
+    priority: TaskPriority | None = None
+    completed: bool | None = None
