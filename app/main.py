@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException, Query
 
-from .schemas import Task, TaskCreate, TaskStatus
-from .service import complete_task, create_task, get_task, list_tasks
+from .schemas import Task, TaskCreate, TaskStatus, TaskUpdate
+from .service import complete_task, create_task, get_task, list_tasks, update_task
 
 
 app = FastAPI(
@@ -26,8 +26,17 @@ def read_tasks(
         min_length=1,
         description="Case-insensitive text search across title and description.",
     ),
+    completed: bool | None = Query(
+        default=None,
+        description="Compatibility filter: true returns done tasks, false returns open tasks.",
+    ),
+    search: str | None = Query(
+        default=None,
+        min_length=1,
+        description="Compatibility alias for q: case-insensitive search across title and description.",
+    ),
 ) -> list[Task]:
-    return list_tasks(status=status, q=q)
+    return list_tasks(status=status, q=q, completed=completed, search=search)
 
 
 @app.get("/tasks/{task_id}", response_model=Task)
@@ -46,6 +55,14 @@ def add_task(payload: TaskCreate) -> Task:
 @app.post("/tasks/{task_id}/complete", response_model=Task)
 def complete_existing_task(task_id: int) -> Task:
     task = complete_task(task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task
+
+
+@app.put("/tasks/{task_id}", response_model=Task)
+def update_existing_task(task_id: int, payload: TaskUpdate) -> Task:
+    task = update_task(task_id, payload.model_dump(exclude_unset=True))
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return task
